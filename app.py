@@ -12,8 +12,18 @@ def initialize_session():
     home_page_response = handle_x_migration(session=session)
     ondemand_file_url = get_ondemand_file_url(response=home_page_response)
     ondemand_file = session.get(url=ondemand_file_url)
-    ondemand_file_response = bs4.BeautifulSoup(ondemand_file.content, 'html.parser')
-    return ClientTransaction(home_page_response=home_page_response, ondemand_file_response=ondemand_file_response)
+
+    def get_ondemand_file_response():
+        yield bs4.BeautifulSoup(ondemand_file.content, 'html.parser')
+        yield ondemand_file.text
+
+    exception = Exception()
+    for ondemand_file_response in get_ondemand_file_response():
+        try:
+            return ClientTransaction(home_page_response=home_page_response, ondemand_file_response=ondemand_file_response)
+        except Exception as e:
+            exception = e
+    raise exception
 
 client_transaction = initialize_session()
 
